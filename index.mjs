@@ -3,7 +3,7 @@ import readline from "node:readline";
 
 const SERVER_INFO = {
   name: "citecheck-poly-mcp",
-  version: "1.0.0",
+  version: "1.1.0",
 };
 
 const PROTOCOL_VERSION = "2024-11-05";
@@ -72,7 +72,7 @@ async function fetchJson(url, options = {}) {
       ...options,
       signal: controller.signal,
       headers: {
-        "User-Agent": "citecheck-poly-mcp/1.0.0",
+        "User-Agent": "citecheck-poly-mcp/1.1.0",
         ...(options.headers || {}),
       },
     });

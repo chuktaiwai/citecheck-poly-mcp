@@ -1,0 +1,23 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.json",
+  "name": "io.github.chuktaiwai/citecheck-poly-mcp",
+  "title": "CiteCheck, HK Gov Tenders & Poly-Analytics MCP",
+  "description": "Zero-dependency Node.js stdio MCP server for live academic DOI/citation verification, Hong Kong SAR Government tenders, and read-only Polymarket spread analytics with RapidAPI and Base USDC x402 upgrades.",
+  "version": "1.1.0",
+  "repository": {
+    "url": "https://github.com/chuktaiwai/citecheck-poly-mcp",
+    "source": "github"
+  },
+  "websiteUrl": "https://vps.chuktaiwai.com/citecheck/",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "github:chuktaiwai/citecheck-poly-mcp",
+      "version": "1.1.0",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

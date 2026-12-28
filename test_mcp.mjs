@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import readline from "node:readline";
 
-const proc = spawn("node", ["index.mjs"], { stdio: ["pipe", "pipe", "inherit"] });
+const proc = spawn(process.execPath, ["index.mjs"], { stdio: ["pipe", "pipe", "inherit"] });
 const rl = readline.createInterface({ input: proc.stdout });
 
 const pending = new Map();
