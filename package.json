@@ -1,0 +1,32 @@
+{
+  "name": "citecheck-poly-mcp",
+  "version": "1.0.0",
+  "description": "Zero-dependency Node.js MCP server exposing live academic citation/DOI verification, Hong Kong government tenders, and read-only Polymarket spread analytics (with Base USDC x402 upgrade endpoints).",
+  "type": "module",
+  "main": "index.mjs",
+  "bin": {
+    "citecheck-poly-mcp": "./index.mjs"
+  },
+  "scripts": {
+    "start": "node index.mjs",
+    "test": "node test_mcp.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "x402",
+    "academic-citations",
+    "doi-verification",
+    "polymarket",
+    "hong-kong-open-data",
+    "base-usdc"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chuktaiwai/citecheck-poly-mcp.git"
+  }
+}
