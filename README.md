@@ -1,6 +1,6 @@
 # citecheck-poly-mcp
 
-[[https://glama.ai/mcp/servers/chuktaiwai/citecheck-poly-mcp/badges/score.svg]](https://glama.ai/mcp/servers/chuktaiwai/citecheck-poly-mcp)
+[![chuktaiwai/citecheck-poly-mcp MCP server](https://glama.ai/mcp/servers/chuktaiwai/citecheck-poly-mcp/badges/score.svg)](https://glama.ai/mcp/servers/chuktaiwai/citecheck-poly-mcp)
 
 A zero-dependency Node.js stdio [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server exposing three live research and market-data tools backed by free preview tiers and pay-per-call Base USDC [x402](https://www.x402.org/) endpoints.
 
@@ -20,7 +20,7 @@ A zero-dependency Node.js stdio [Model Context Protocol (MCP)](https://modelcont
 Requires Node.js 18+ (zero external npm dependencies).
 
 ```bash
-git clone [https://github.com/chuktaiwai/citecheck-poly-mcp.git](https://github.com/chuktaiwai/citecheck-poly-mcp.git)
+git clone https://github.com/chuktaiwai/citecheck-poly-mcp.git
 cd citecheck-poly-mcp
 node index.mjs
 ```
