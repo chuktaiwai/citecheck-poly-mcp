@@ -1,6 +1,8 @@
 # citecheck-poly-mcp
 
 [[https://glama.ai/mcp/servers/chuktaiwai/citecheck-poly-mcp/badges/score.svg]](https://glama.ai/mcp/servers/chuktaiwai/citecheck-poly-mcp)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-chuktaiwai-citecheck-poly-mcp-8da3cd9b/badge.svg)](https://www.tensorblock.co/mcp/servers/github-chuktaiwai-citecheck-poly-mcp-8da3cd9b)
+
 
 A zero-dependency Node.js stdio [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server exposing three live research, public-procurement, and market-structure tools backed by free preview tiers, [RapidAPI Hub](https://rapidapi.com/) plans, and pay-per-call Base USDC [x402](https://www.x402.org/) endpoints.
 
