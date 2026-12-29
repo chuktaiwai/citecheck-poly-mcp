@@ -28,10 +28,10 @@ try {
   const init = await rpc(1, "initialize", {
     protocolVersion: "2024-11-05",
     capabilities: {},
-    clientInfo: { name: "test-client", version: "1.2.0" },
+    clientInfo: { name: "test-client", version: "1.2.1" },
   });
   console.log("INIT_OK:", init.result.serverInfo.name, init.result.serverInfo.version);
-  if (init.result.serverInfo.version !== "1.2.0") throw new Error("Expected version 1.2.0");
+  if (init.result.serverInfo.version !== "1.2.1") throw new Error("Expected version 1.2.1");
 
   const list = await rpc(2, "tools/list", {});
   const names = list.result.tools.map((t) => t.name);
