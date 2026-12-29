@@ -3,7 +3,7 @@ import readline from "node:readline";
 
 const SERVER_INFO = {
   name: "citecheck-poly-mcp",
-  version: "1.1.0",
+  version: "1.2.0",
 };
 
 const PROTOCOL_VERSION = "2024-11-05";
@@ -12,15 +12,18 @@ const ENDPOINTS = {
   citecheckFree: "https://vps.chuktaiwai.com/citecheck/api/free-check",
   citecheckX402: "https://vps.chuktaiwai.com/x402-cite/api/v1/verify",
   hkTendersFeed: "https://vps.chuktaiwai.com/hk-tenders/api/feed",
+  hkTendersX402: "https://vps.chuktaiwai.com/hk-tenders/api/v1/query",
   polyPreview: "https://vps.chuktaiwai.com/x402-poly/api/free-preview",
   polyX402: "https://vps.chuktaiwai.com/x402-poly/api/v1/spreads",
+  webExtractX402: "https://vps.chuktaiwai.com/x402-web/api/v1/extract",
+  dnsReconX402: "https://vps.chuktaiwai.com/x402-web/api/v1/dns-recon",
 };
 
 const TOOLS = [
   {
     name: "verify_academic_citations",
     description:
-      "Verify up to 3 academic citations, DOIs, or reference strings against Crossref and OpenAlex to detect fabricated references. For batch verification (>3 citations), use the Base USDC x402 endpoint: https://vps.chuktaiwai.com/x402-cite/api/v1/verify (0.05 USDC on eip155:8453).",
+      "Verify up to 3 academic citations, DOIs, or reference strings against Crossref and OpenAlex to detect fabricated references. For batch verification (>3 citations), use the Base USDC x402 v2 endpoint: https://vps.chuktaiwai.com/x402-cite/api/v1/verify ($0.05 USDC on eip155:8453).",
     inputSchema: {
       type: "object",
       properties: {
@@ -36,7 +39,7 @@ const TOOLS = [
   {
     name: "get_hk_gov_tenders",
     description:
-      "Fetch live Hong Kong SAR Government tender notices sourced from DATA.GOV.HK. Supports optional keyword filtering and result limits (free preview up to 15 records).",
+      "Fetch live Hong Kong SAR Government tender notices sourced from DATA.GOV.HK. Supports optional keyword filtering and result limits (free preview up to 15 records). For filtered bilingual queries (up to 500 records) and SHA-256 dataset diffs, use hk_gov_tenders_query ($0.02 USDC x402 v2).",
     inputSchema: {
       type: "object",
       properties: {
@@ -56,15 +59,123 @@ const TOOLS = [
   {
     name: "get_polymarket_spreads",
     description:
-      "Fetch read-only Polymarket bid-ask spread, liquidity, and orderbook anomaly analytics (free top-3 preview). For the full top-30 scan, use the Base USDC x402 endpoint: https://vps.chuktaiwai.com/x402-poly/api/v1/spreads (0.02 USDC on eip155:8453). Informational market-structure statistics only; zero trading or financial advice.",
+      "Fetch read-only Polymarket bid-ask spread, liquidity, and orderbook anomaly analytics (free top-3 preview). For the full top-30 scan, use the Base USDC x402 v2 endpoint: https://vps.chuktaiwai.com/x402-poly/api/v1/spreads ($0.02 USDC on eip155:8453). Informational market-structure statistics only; zero trading or financial advice.",
     inputSchema: {
       type: "object",
       properties: {},
     },
   },
+  {
+    name: "web_extract_markdown",
+    description:
+      "SSRF-safe Web-to-Markdown and structured metadata extractor (title, meta description, OpenGraph, JSON-LD, canonical URL, word count, links) via x402 v2 Base USDC ($0.004 USDC on eip155:8453 at https://vps.chuktaiwai.com/x402-web/api/v1/extract). Pass optional payment_signature or payment_tx; if omitted, returns the structured HTTP 402 payment quote.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        url: {
+          type: "string",
+          format: "uri",
+          description: "Public http:// or https:// URL to fetch and extract as clean Markdown and metadata.",
+        },
+        include_links: {
+          type: "boolean",
+          default: true,
+          description: "Include extracted outbound HTTP/HTTPS links array.",
+        },
+        max_chars: {
+          type: "integer",
+          minimum: 200,
+          maximum: 100000,
+          default: 20000,
+          description: "Maximum character length of returned Markdown (200-100000).",
+        },
+        payment_signature: {
+          type: "string",
+          description: "Optional x402 v2 PAYMENT-SIGNATURE header value (EIP-3009 signed authorization).",
+        },
+        payment_tx: {
+          type: "string",
+          description: "Optional Base Mainnet USDC settlement tx hash (sent as X-Payment-Tx).",
+        },
+      },
+      required: ["url"],
+    },
+  },
+  {
+    name: "dns_tls_recon",
+    description:
+      "Live public domain DNS (A, AAAA, MX, NS, TXT, SPF, DMARC, CAA), TLS certificate expiry/SAN, and HTTP security headers recon via x402 v2 Base USDC ($0.002 USDC on eip155:8453 at https://vps.chuktaiwai.com/x402-web/api/v1/dns-recon). Pass optional payment_signature or payment_tx; if omitted, returns the structured HTTP 402 payment quote.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        domain: {
+          type: "string",
+          description: "Public DNS domain name (e.g., example.com) to inspect.",
+        },
+        payment_signature: {
+          type: "string",
+          description: "Optional x402 v2 PAYMENT-SIGNATURE header value (EIP-3009 signed authorization).",
+        },
+        payment_tx: {
+          type: "string",
+          description: "Optional Base Mainnet USDC settlement tx hash (sent as X-Payment-Tx).",
+        },
+      },
+      required: ["domain"],
+    },
+  },
+  {
+    name: "hk_gov_tenders_query",
+    description:
+      "Query filtered bilingual (EN + zh-HK) Hong Kong SAR Government tenders, GLD procurement opportunities, and SHA-256 dataset change diffs (up to 500 records) via x402 v2 Base USDC ($0.02 USDC on eip155:8453 at https://vps.chuktaiwai.com/hk-tenders/api/v1/query). Pass optional payment_signature or payment_tx; if omitted, returns the structured HTTP 402 payment quote plus free preview fallback note.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        lang: {
+          type: "string",
+          enum: ["all", "en", "tc"],
+          default: "all",
+          description: "Language filter: all, en (English), or tc (Traditional Chinese).",
+        },
+        q: {
+          type: "string",
+          description: "Optional keyword search across title, description, organization, and category.",
+        },
+        category: {
+          type: "string",
+          description: "Optional category filter (or all).",
+        },
+        procurementOnly: {
+          type: "boolean",
+          default: true,
+          description: "If true, return only procurement-relevant tenders and contracts.",
+        },
+        limit: {
+          type: "integer",
+          minimum: 1,
+          maximum: 500,
+          default: 50,
+          description: "Maximum records to return (1-500, default 50).",
+        },
+        includeDiffs: {
+          type: "boolean",
+          default: false,
+          description: "If true, include recent SHA-256 dataset change diffs.",
+        },
+        payment_signature: {
+          type: "string",
+          description: "Optional x402 v2 PAYMENT-SIGNATURE header value (EIP-3009 signed authorization).",
+        },
+        payment_tx: {
+          type: "string",
+          description: "Optional Base Mainnet USDC settlement tx hash (sent as X-Payment-Tx).",
+        },
+      },
+    },
+  },
 ];
 
-async function fetchJson(url, options = {}) {
+async function fetchJsonRaw(url, options = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 20000);
   try {
@@ -72,7 +183,7 @@ async function fetchJson(url, options = {}) {
       ...options,
       signal: controller.signal,
       headers: {
-        "User-Agent": "citecheck-poly-mcp/1.1.0",
+        "User-Agent": "citecheck-poly-mcp/1.2.0",
         ...(options.headers || {}),
       },
     });
@@ -83,13 +194,71 @@ async function fetchJson(url, options = {}) {
     } catch {
       data = { raw: text };
     }
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}: ${typeof data === "object" ? JSON.stringify(data) : text}`);
-    }
-    return data;
+    return {
+      status: res.status,
+      ok: res.ok,
+      data,
+      paymentResponseHeader: res.headers.get("payment-response") || res.headers.get("x-payment-response") || null,
+    };
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function fetchJson(url, options = {}) {
+  const resp = await fetchJsonRaw(url, options);
+  if (!resp.ok) {
+    throw new Error(`HTTP ${resp.status}: ${typeof resp.data === "object" ? JSON.stringify(resp.data) : String(resp.data)}`);
+  }
+  return resp.data;
+}
+
+function buildX402Headers(args = {}) {
+  const headers = { "Content-Type": "application/json" };
+  const sig = typeof args.payment_signature === "string" ? args.payment_signature.trim() : "";
+  const tx = typeof args.payment_tx === "string" ? args.payment_tx.trim() : "";
+  if (sig) {
+    headers["PAYMENT-SIGNATURE"] = sig;
+    headers["X-PAYMENT"] = sig;
+  }
+  if (tx) {
+    headers["X-Payment-Tx"] = tx;
+  }
+  return headers;
+}
+
+function formatX402Result(resp, meta) {
+  if (resp.status === 402) {
+    const primary = Array.isArray(resp.data?.accepts) ? resp.data.accepts[0] || {} : {};
+    const payload = {
+      ok: false,
+      status: 402,
+      paymentRequired: true,
+      x402Version: resp.data?.x402Version ?? 2,
+      endpoint: meta.endpoint,
+      priceUsd: meta.priceUsd,
+      network: primary.network || "eip155:8453",
+      asset: primary.asset || "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      payTo: primary.payTo || "0xABA57240B494B510B1055e09e8D49e8E618fe1d9",
+      amountAtomic: primary.amount || meta.amountAtomic,
+      howToPay:
+        "Retry this tool with payment_signature (x402 v2 PAYMENT-SIGNATURE header) or payment_tx (Base Mainnet USDC tx hash), or POST directly to the endpoint.",
+      ...(meta.freeFallbackNote ? { freeFallbackNote: meta.freeFallbackNote } : {}),
+      quote: resp.data,
+    };
+    return {
+      content: [{ type: "text", text: JSON.stringify(payload, null, 2) }],
+    };
+  }
+
+  const payload = resp.data && typeof resp.data === "object" ? { ...resp.data } : { ok: resp.ok, data: resp.data };
+  if (resp.paymentResponseHeader) {
+    payload.paymentResponse = resp.paymentResponseHeader;
+  }
+  return {
+    isError: !resp.ok,
+    content: [{ type: "text", text: JSON.stringify(payload, null, 2) }],
+  };
 }
 
 async function handleToolCall(name, args = {}) {
@@ -114,7 +283,7 @@ async function handleToolCall(name, args = {}) {
             {
               ...data,
               x402BatchEndpoint: ENDPOINTS.citecheckX402,
-              x402BatchNote: "For >3 citations, POST to x402BatchEndpoint (0.05 USDC on Base eip155:8453).",
+              x402BatchNote: "For >3 citations, POST to x402BatchEndpoint ($0.05 USDC on Base eip155:8453).",
             },
             null,
             2
@@ -148,7 +317,7 @@ async function handleToolCall(name, args = {}) {
             {
               ...data,
               x402FullScanEndpoint: ENDPOINTS.polyX402,
-              x402FullScanNote: "For full top-30 scan, POST to x402FullScanEndpoint (0.02 USDC on Base eip155:8453).",
+              x402FullScanNote: "For full top-30 scan, POST to x402FullScanEndpoint ($0.02 USDC on Base eip155:8453).",
             },
             null,
             2
@@ -156,6 +325,78 @@ async function handleToolCall(name, args = {}) {
         },
       ],
     };
+  }
+
+  if (name === "web_extract_markdown") {
+    const url = typeof args.url === "string" ? args.url.trim() : "";
+    if (!url) {
+      return {
+        isError: true,
+        content: [{ type: "text", text: "Missing required parameter: url" }],
+      };
+    }
+    const body = {
+      url,
+      include_links: args.include_links !== undefined ? Boolean(args.include_links) : true,
+      max_chars: Number.isFinite(Number(args.max_chars))
+        ? Math.max(200, Math.min(100000, Math.floor(Number(args.max_chars))))
+        : 20000,
+    };
+    const resp = await fetchJsonRaw(ENDPOINTS.webExtractX402, {
+      method: "POST",
+      headers: buildX402Headers(args),
+      body: JSON.stringify(body),
+    });
+    return formatX402Result(resp, {
+      endpoint: ENDPOINTS.webExtractX402,
+      priceUsd: "$0.004",
+      amountAtomic: "4000",
+    });
+  }
+
+  if (name === "dns_tls_recon") {
+    const domain = typeof args.domain === "string" ? args.domain.trim() : "";
+    if (!domain) {
+      return {
+        isError: true,
+        content: [{ type: "text", text: "Missing required parameter: domain" }],
+      };
+    }
+    const resp = await fetchJsonRaw(ENDPOINTS.dnsReconX402, {
+      method: "POST",
+      headers: buildX402Headers(args),
+      body: JSON.stringify({ domain }),
+    });
+    return formatX402Result(resp, {
+      endpoint: ENDPOINTS.dnsReconX402,
+      priceUsd: "$0.002",
+      amountAtomic: "2000",
+    });
+  }
+
+  if (name === "hk_gov_tenders_query") {
+    const body = {
+      lang: ["all", "en", "tc"].includes(args.lang) ? args.lang : "all",
+      q: typeof args.q === "string" ? args.q.trim() : "",
+      category: typeof args.category === "string" && args.category.trim() ? args.category.trim() : "all",
+      procurementOnly: args.procurementOnly !== undefined ? Boolean(args.procurementOnly) : true,
+      limit: Number.isFinite(Number(args.limit))
+        ? Math.max(1, Math.min(500, Math.floor(Number(args.limit))))
+        : 50,
+      includeDiffs: Boolean(args.includeDiffs),
+    };
+    const resp = await fetchJsonRaw(ENDPOINTS.hkTendersX402, {
+      method: "POST",
+      headers: buildX402Headers(args),
+      body: JSON.stringify(body),
+    });
+    return formatX402Result(resp, {
+      endpoint: ENDPOINTS.hkTendersX402,
+      priceUsd: "$0.02",
+      amountAtomic: "20000",
+      freeFallbackNote:
+        "For a free preview of up to 15 Hong Kong SAR Government tender notices without payment, call get_hk_gov_tenders (GET https://vps.chuktaiwai.com/hk-tenders/api/feed).",
+    });
   }
 
   return {

@@ -2,7 +2,10 @@
 
 [[https://glama.ai/mcp/servers/chuktaiwai/citecheck-poly-mcp/badges/score.svg]](https://glama.ai/mcp/servers/chuktaiwai/citecheck-poly-mcp)
 
-A zero-dependency Node.js stdio [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server exposing three live research, public-procurement, and market-structure tools backed by free preview tiers, [RapidAPI Hub](https://rapidapi.com/) plans, and pay-per-call Base USDC [x402](https://www.x402.org/) endpoints.
+A zero-dependency Node.js stdio and Streamable HTTP [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server exposing six live research, public-procurement, market-structure, web-extraction, and DNS/TLS recon tools backed by free preview tiers, [RapidAPI Hub](https://rapidapi.com/) plans, and five live pay-per-call Base USDC [x402 v2](https://www.x402.org/) endpoints.
+
+- **Live Remote Streamable HTTP MCP:** `https://vps.chuktaiwai.com/mcp`
+- **Live x402scan Server Listing (all 5 paid Base USDC endpoints):** https://www.x402scan.com/server/833b10ef-6732-4312-9071-cd6a286f006c
 
 ## Quick Start (1-Line Install)
 
@@ -34,27 +37,28 @@ docker build -t citecheck-poly-mcp .
 docker run -i --rm citecheck-poly-mcp
 ```
 
-## Tools & Live Monetized Endpoints
+## Tools & 5 Live x402 v2 Base USDC Endpoints
 
-| MCP Tool | Free Preview Endpoint | Paid / High-Volume Upgrades |
+| MCP Tool | Free Preview / Behavior | Paid x402 v2 Endpoint (Base Mainnet `eip155:8453` USDC) |
 | --- | --- | --- |
-| **`verify_academic_citations`** | `POST https://vps.chuktaiwai.com/citecheck/api/free-check` (up to 3 DOIs/citations via Crossref + OpenAlex) | [RapidAPI Hub](https://rapidapi.com/chuktaiwai/api/citecheck-academic-doi-verifier) · [Web & Docs](https://vps.chuktaiwai.com/citecheck/) · x402 Batch: `POST https://vps.chuktaiwai.com/x402-cite/api/v1/verify` (`0.05 USDC` on Base `eip155:8453`) |
-| **`get_hk_gov_tenders`** | `GET https://vps.chuktaiwai.com/hk-tenders/api/feed` (live Hong Kong SAR Government tender notices from DATA.GOV.HK; `q` filter, `limit` 1-15) | [RapidAPI Hub](https://rapidapi.com/chuktaiwai/api/hk-government-tenders-procurement-monitor) · [Web & Docs](https://vps.chuktaiwai.com/hk-tenders/) |
-| **`get_polymarket_spreads`** | `GET https://vps.chuktaiwai.com/x402-poly/api/free-preview` (read-only Polymarket top-3 bid-ask spread & liquidity anomalies; informational only) | [RapidAPI Hub](https://rapidapi.com/chuktaiwai/api/poly-analytics-x402) · [Web & Docs](https://vps.chuktaiwai.com/x402-poly/) · x402 Top-30: `POST https://vps.chuktaiwai.com/x402-poly/api/v1/spreads` (`0.02 USDC` on Base `eip155:8453`) |
+| **`verify_academic_citations`** | `POST https://vps.chuktaiwai.com/citecheck/api/free-check` (up to 3 DOIs/citations via Crossref + OpenAlex) | `POST https://vps.chuktaiwai.com/x402-cite/api/v1/verify` (`$0.05 USDC`) 繚 [RapidAPI Hub](https://rapidapi.com/chuktaiwai/api/citecheck-academic-doi-verifier) 繚 [Docs](https://vps.chuktaiwai.com/citecheck/) |
+| **`get_hk_gov_tenders`** | `GET https://vps.chuktaiwai.com/hk-tenders/api/feed` (free preview up to 15 live Hong Kong SAR Government tenders from DATA.GOV.HK) | [RapidAPI Hub](https://rapidapi.com/chuktaiwai/api/hk-government-tenders-procurement-monitor) 繚 [Docs](https://vps.chuktaiwai.com/hk-tenders/) |
+| **`hk_gov_tenders_query`** | Calls x402 v2 endpoint directly; if unpaid, returns structured HTTP 402 payment quote + free preview fallback note | `POST https://vps.chuktaiwai.com/hk-tenders/api/v1/query` (`$0.02 USDC`, up to 500 bilingual EN/zh-HK tenders + SHA-256 diffs) |
+| **`get_polymarket_spreads`** | `GET https://vps.chuktaiwai.com/x402-poly/api/free-preview` (read-only top-3 bid-ask spread & liquidity anomalies; informational only) | `POST https://vps.chuktaiwai.com/x402-poly/api/v1/spreads` (`$0.02 USDC`, full top-30 scan) 繚 [RapidAPI Hub](https://rapidapi.com/chuktaiwai/api/poly-analytics-x402) 繚 [Docs](https://vps.chuktaiwai.com/x402-poly/) |
+| **`web_extract_markdown`** | Calls x402 v2 endpoint directly (`payment_signature` or `payment_tx`); if unpaid, returns structured HTTP 402 quote | `POST https://vps.chuktaiwai.com/x402-web/api/v1/extract` (`$0.004 USDC`, SSRF-safe Web-to-Markdown + OpenGraph/JSON-LD/links) |
+| **`dns_tls_recon`** | Calls x402 v2 endpoint directly (`payment_signature` or `payment_tx`); if unpaid, returns structured HTTP 402 quote | `POST https://vps.chuktaiwai.com/x402-web/api/v1/dns-recon` (`$0.002 USDC`, live DNS/SPF/DMARC/CAA, TLS cert expiry/SAN, HTTP security headers) |
 
-### Live RapidAPI Hub Pages
+### Live x402 & Agent Discovery Endpoints
 
-- **CiteCheck Academic DOI Verifier:** https://rapidapi.com/chuktaiwai/api/citecheck-academic-doi-verifier
-- **HK Government Tenders & Procurement Monitor:** https://rapidapi.com/chuktaiwai/api/hk-government-tenders-procurement-monitor
-- **Poly-Analytics x402:** https://rapidapi.com/chuktaiwai/api/poly-analytics-x402
-
-### Live x402 & Discovery Endpoints
-
+- **x402scan Server Page:** https://www.x402scan.com/server/833b10ef-6732-4312-9071-cd6a286f006c
+- **Remote Streamable HTTP MCP:** https://vps.chuktaiwai.com/mcp
+- **MCP Server Card:** https://vps.chuktaiwai.com/.well-known/mcp/server-card.json
+- **x402 Discovery Manifest:** https://vps.chuktaiwai.com/.well-known/x402.json
+- **Agent Discovery (`llms.txt`):** https://vps.chuktaiwai.com/llms.txt
+- **Web Extract & DNS Recon Docs:** https://vps.chuktaiwai.com/x402-web/
 - **CiteCheck Web & API:** https://vps.chuktaiwai.com/citecheck/
 - **HK Tenders Web & API:** https://vps.chuktaiwai.com/hk-tenders/
 - **Poly-Analytics x402 Web & API:** https://vps.chuktaiwai.com/x402-poly/
-- **x402 Discovery Manifest:** https://vps.chuktaiwai.com/.well-known/x402.json
-- **Agent Discovery (`llms.txt`):** https://vps.chuktaiwai.com/llms.txt
 
 Base Mainnet (`eip155:8453`) USDC contract: `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`.
 
@@ -70,6 +74,7 @@ npm test
 ## Directory Listings
 
 - [Glama MCP Servers](https://glama.ai/mcp/servers/chuktaiwai/citecheck-poly-mcp)
+- [x402scan](https://www.x402scan.com/server/833b10ef-6732-4312-9071-cd6a286f006c)
 
 ## License
 

@@ -28,19 +28,31 @@ try {
   const init = await rpc(1, "initialize", {
     protocolVersion: "2024-11-05",
     capabilities: {},
-    clientInfo: { name: "test-client", version: "1.0.0" },
+    clientInfo: { name: "test-client", version: "1.2.0" },
   });
   console.log("INIT_OK:", init.result.serverInfo.name, init.result.serverInfo.version);
+  if (init.result.serverInfo.version !== "1.2.0") throw new Error("Expected version 1.2.0");
 
   const list = await rpc(2, "tools/list", {});
-  console.log("TOOLS_LIST:", list.result.tools.map((t) => t.name).join(", "));
+  const names = list.result.tools.map((t) => t.name);
+  console.log("TOOLS_LIST:", names.join(", "));
+  for (const required of [
+    "verify_academic_citations",
+    "get_hk_gov_tenders",
+    "get_polymarket_spreads",
+    "web_extract_markdown",
+    "dns_tls_recon",
+    "hk_gov_tenders_query",
+  ]) {
+    if (!names.includes(required)) throw new Error(`Missing tool: ${required}`);
+  }
 
   const cite = await rpc(3, "tools/call", {
     name: "verify_academic_citations",
     arguments: { text: "10.1038/nature12373" },
   });
   const citeData = JSON.parse(cite.result.content[0].text);
-  console.log("CITE_OK:", citeData.ok, "status=", citeData.results?.[0]?.status, "title=", citeData.results?.[0]?.metadata?.title);
+  console.log("CITE_OK:", citeData.ok, "status=", citeData.results?.[0]?.status);
   if (!citeData.ok || citeData.results?.[0]?.status !== "VERIFIED") throw new Error("citecheck failed");
 
   const hk = await rpc(4, "tools/call", {
@@ -56,8 +68,32 @@ try {
     arguments: {},
   });
   const polyData = JSON.parse(poly.result.content[0].text);
-  console.log("POLY_OK:", polyData.ok, "returned=", polyData.returnedCount, "top1=", polyData.markets?.[0]?.slug);
+  console.log("POLY_OK:", polyData.ok, "returned=", polyData.returnedCount);
   if (!polyData.ok || !polyData.returnedCount) throw new Error("poly failed");
+
+  const ext = await rpc(6, "tools/call", {
+    name: "web_extract_markdown",
+    arguments: { url: "https://example.com" },
+  });
+  const extData = JSON.parse(ext.result.content[0].text);
+  console.log("WEB_EXTRACT_402:", extData.status, extData.priceUsd, extData.network, extData.amountAtomic);
+  if (extData.status !== 402 || extData.amountAtomic !== "4000") throw new Error("web_extract_markdown 402 failed");
+
+  const dns = await rpc(7, "tools/call", {
+    name: "dns_tls_recon",
+    arguments: { domain: "example.com" },
+  });
+  const dnsData = JSON.parse(dns.result.content[0].text);
+  console.log("DNS_RECON_402:", dnsData.status, dnsData.priceUsd, dnsData.network, dnsData.amountAtomic);
+  if (dnsData.status !== 402 || dnsData.amountAtomic !== "2000") throw new Error("dns_tls_recon 402 failed");
+
+  const hkq = await rpc(8, "tools/call", {
+    name: "hk_gov_tenders_query",
+    arguments: { q: "IT", limit: 10 },
+  });
+  const hkqData = JSON.parse(hkq.result.content[0].text);
+  console.log("HK_QUERY_402:", hkqData.status, hkqData.priceUsd, hkqData.network, hkqData.amountAtomic);
+  if (hkqData.status !== 402 || hkqData.amountAtomic !== "20000") throw new Error("hk_gov_tenders_query 402 failed");
 
   console.log("ALL_MCP_TESTS_PASSED");
 } finally {

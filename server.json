@@ -1,8 +1,8 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.chuktaiwai/citecheck-poly-mcp",
-  "title": "CiteCheck, HK Gov Tenders & Poly-Analytics MCP",
-  "description": "Remote MCP for academic DOI/citation verification, HK SAR Gov tenders, and Polymarket spreads.",
+  "title": "CiteCheck, HK Gov Tenders, Poly-Analytics & x402 Web Intel MCP",
+  "description": "Remote & stdio MCP for academic DOI verification, HK SAR Gov tenders, Polymarket spreads, and Base USDC x402 v2 Web-to-Markdown extraction and DNS/TLS recon.",
   "version": "1.2.0",
   "repository": {
     "url": "https://github.com/chuktaiwai/citecheck-poly-mcp",
