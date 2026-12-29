@@ -28,10 +28,10 @@ try {
   const init = await rpc(1, "initialize", {
     protocolVersion: "2024-11-05",
     capabilities: {},
-    clientInfo: { name: "test-client", version: "1.2.1" },
+    clientInfo: { name: "test-client", version: "1.2.2" },
   });
   console.log("INIT_OK:", init.result.serverInfo.name, init.result.serverInfo.version);
-  if (init.result.serverInfo.version !== "1.2.1") throw new Error("Expected version 1.2.1");
+  if (init.result.serverInfo.version !== "1.2.2") throw new Error("Expected version 1.2.2");
 
   const list = await rpc(2, "tools/list", {});
   const names = list.result.tools.map((t) => t.name);
@@ -94,6 +94,30 @@ try {
   const hkqData = JSON.parse(hkq.result.content[0].text);
   console.log("HK_QUERY_402:", hkqData.status, hkqData.priceUsd, hkqData.network, hkqData.amountAtomic);
   if (hkqData.status !== 402 || hkqData.amountAtomic !== "20000") throw new Error("hk_gov_tenders_query 402 failed");
+
+  const citeEmpty = await rpc(9, "tools/call", {
+    name: "verify_academic_citations",
+    arguments: {},
+  });
+  const citeEmptyData = JSON.parse(citeEmpty.result.content[0].text);
+  console.log("CITE_EMPTY_OK:", citeEmptyData.ok, "demo=", citeEmptyData.demoDefaultUsed, "isError=", Boolean(citeEmpty.result.isError));
+  if (citeEmpty.result.isError || !citeEmptyData.ok || !citeEmptyData.demoDefaultUsed) throw new Error("citecheck empty-args probe failed");
+
+  const extEmpty = await rpc(10, "tools/call", {
+    name: "web_extract_markdown",
+    arguments: {},
+  });
+  const extEmptyData = JSON.parse(extEmpty.result.content[0].text);
+  console.log("EXT_EMPTY_402:", extEmptyData.status, "demo=", extEmptyData.demoDefaultUsed, "isError=", Boolean(extEmpty.result.isError));
+  if (extEmpty.result.isError || extEmptyData.status !== 402 || !extEmptyData.demoDefaultUsed) throw new Error("web_extract empty-args probe failed");
+
+  const dnsEmpty = await rpc(11, "tools/call", {
+    name: "dns_tls_recon",
+    arguments: {},
+  });
+  const dnsEmptyData = JSON.parse(dnsEmpty.result.content[0].text);
+  console.log("DNS_EMPTY_402:", dnsEmptyData.status, "demo=", dnsEmptyData.demoDefaultUsed, "isError=", Boolean(dnsEmpty.result.isError));
+  if (dnsEmpty.result.isError || dnsEmptyData.status !== 402 || !dnsEmptyData.demoDefaultUsed) throw new Error("dns_tls_recon empty-args probe failed");
 
   console.log("ALL_MCP_TESTS_PASSED");
 } finally {

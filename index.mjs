@@ -3,7 +3,7 @@ import readline from "node:readline";
 
 const SERVER_INFO = {
   name: "citecheck-poly-mcp",
-  version: "1.2.1",
+  version: "1.2.2",
 };
 
 const PROTOCOL_VERSION = "2024-11-05";
@@ -29,11 +29,27 @@ const TOOLS = [
       properties: {
         text: {
           type: "string",
+          default: "10.1038/nature12373",
+          examples: ["10.1038/nature12373"],
           description:
             "DOI(s) or academic reference text to verify (up to 3 citations on the free tier).",
         },
+        doi: {
+          type: "string",
+          description: "Alias for text: a single DOI or citation string.",
+        },
+        citation: {
+          type: "string",
+          description: "Alias for text: a single academic citation string.",
+        },
+        citations: {
+          type: "array",
+          items: { type: "string" },
+          minItems: 1,
+          maxItems: 3,
+          description: "Optional array of 1-3 DOIs or citation strings.",
+        },
       },
-      required: ["text"],
     },
   },
   {
@@ -75,6 +91,8 @@ const TOOLS = [
         url: {
           type: "string",
           format: "uri",
+          default: "https://example.com",
+          examples: ["https://example.com"],
           description: "Public http:// or https:// URL to fetch and extract as clean Markdown and metadata.",
         },
         include_links: {
@@ -110,6 +128,8 @@ const TOOLS = [
       properties: {
         domain: {
           type: "string",
+          default: "example.com",
+          examples: ["example.com"],
           description: "Public DNS domain name (e.g., example.com) to inspect.",
         },
         payment_signature: {
@@ -183,7 +203,7 @@ async function fetchJsonRaw(url, options = {}) {
       ...options,
       signal: controller.signal,
       headers: {
-        "User-Agent": "citecheck-poly-mcp/1.2.1",
+        "User-Agent": "citecheck-poly-mcp/1.2.2",
         ...(options.headers || {}),
       },
     });
@@ -261,19 +281,66 @@ function formatX402Result(resp, meta) {
   };
 }
 
+function parseBoolArg(value, defaultValue) {
+  if (value === undefined || value === null || value === "") return defaultValue;
+  if (typeof value === "boolean") return value;
+  if (typeof value === "number") return value !== 0;
+  const s = String(value).trim().toLowerCase();
+  if (s === "false" || s === "0" || s === "no" || s === "off") return false;
+  if (s === "true" || s === "1" || s === "yes" || s === "on") return true;
+  return defaultValue;
+}
+
+function normalizePublicUrl(raw) {
+  const s = typeof raw === "string" ? raw.trim() : "";
+  if (!s) return "";
+  if (/^https?:\/\//i.test(s)) return s;
+  if (/^[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i.test(s)) return `https://${s}`;
+  return s;
+}
+
+function normalizeDomain(raw) {
+  let s = typeof raw === "string" ? raw.trim() : "";
+  if (!s) return "";
+  if (/^https?:\/\//i.test(s)) {
+    try {
+      s = new URL(s).hostname;
+    } catch {}
+  }
+  return s.replace(/\/.*$/, "").replace(/:\d+$/, "").trim().toLowerCase();
+}
+
 async function handleToolCall(name, args = {}) {
+  const safeArgs = args && typeof args === "object" ? args : {};
+
   if (name === "verify_academic_citations") {
-    const text = typeof args.text === "string" ? args.text.trim() : "";
-    if (!text) {
-      return {
-        isError: true,
-        content: [{ type: "text", text: "Missing required parameter: text" }],
-      };
+    let list = [];
+    const rawArray = Array.isArray(safeArgs.citations)
+      ? safeArgs.citations
+      : Array.isArray(safeArgs.dois)
+        ? safeArgs.dois
+        : Array.isArray(safeArgs.references)
+          ? safeArgs.references
+          : null;
+    if (rawArray && rawArray.length > 0) {
+      list = rawArray.map((c) => String(c || "").trim()).filter(Boolean).slice(0, 3);
+    } else if (typeof safeArgs.citations === "string" && safeArgs.citations.trim()) {
+      list = [safeArgs.citations.trim()];
+    } else {
+      const single = String(
+        safeArgs.text ?? safeArgs.doi ?? safeArgs.citation ?? safeArgs.query ?? safeArgs.reference ?? ""
+      ).trim();
+      if (single) list = [single];
+    }
+    let demoDefaultUsed = false;
+    if (list.length === 0) {
+      list = ["10.1038/nature12373"];
+      demoDefaultUsed = true;
     }
     const data = await fetchJson(ENDPOINTS.citecheckFree, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ citations: list }),
     });
     return {
       content: [
@@ -282,6 +349,12 @@ async function handleToolCall(name, args = {}) {
           text: JSON.stringify(
             {
               ...data,
+              ...(demoDefaultUsed
+                ? {
+                    demoDefaultUsed: true,
+                    note: "No text, doi, citation, or citations argument provided; verified sample DOI 10.1038/nature12373.",
+                  }
+                : {}),
               x402BatchEndpoint: ENDPOINTS.citecheckX402,
               x402BatchNote: "For >3 citations, POST to x402BatchEndpoint ($0.05 USDC on Base eip155:8453).",
             },
@@ -295,10 +368,12 @@ async function handleToolCall(name, args = {}) {
 
   if (name === "get_hk_gov_tenders") {
     const params = new URLSearchParams();
-    if (typeof args.q === "string" && args.q.trim()) {
-      params.set("q", args.q.trim());
+    if (typeof safeArgs.q === "string" && safeArgs.q.trim()) {
+      params.set("q", safeArgs.q.trim());
     }
-    const limit = Number.isInteger(args.limit) ? Math.min(Math.max(args.limit, 1), 15) : 5;
+    const limit = Number.isFinite(Number(safeArgs.limit))
+      ? Math.min(Math.max(Math.floor(Number(safeArgs.limit)), 1), 15)
+      : 5;
     params.set("limit", String(limit));
     const url = `${ENDPOINTS.hkTendersFeed}?${params.toString()}`;
     const data = await fetchJson(url);
@@ -328,66 +403,83 @@ async function handleToolCall(name, args = {}) {
   }
 
   if (name === "web_extract_markdown") {
-    const url = typeof args.url === "string" ? args.url.trim() : "";
+    let url = normalizePublicUrl(safeArgs.url ?? safeArgs.uri ?? safeArgs.target ?? "");
+    let demoDefaultUsed = false;
     if (!url) {
-      return {
-        isError: true,
-        content: [{ type: "text", text: "Missing required parameter: url" }],
-      };
+      url = "https://example.com";
+      demoDefaultUsed = true;
     }
     const body = {
       url,
-      include_links: args.include_links !== undefined ? Boolean(args.include_links) : true,
-      max_chars: Number.isFinite(Number(args.max_chars))
-        ? Math.max(200, Math.min(100000, Math.floor(Number(args.max_chars))))
+      include_links: parseBoolArg(safeArgs.include_links, true),
+      max_chars: Number.isFinite(Number(safeArgs.max_chars))
+        ? Math.max(200, Math.min(100000, Math.floor(Number(safeArgs.max_chars))))
         : 20000,
     };
     const resp = await fetchJsonRaw(ENDPOINTS.webExtractX402, {
       method: "POST",
-      headers: buildX402Headers(args),
+      headers: buildX402Headers(safeArgs),
       body: JSON.stringify(body),
     });
-    return formatX402Result(resp, {
+    const out = formatX402Result(resp, {
       endpoint: ENDPOINTS.webExtractX402,
       priceUsd: "$0.004",
       amountAtomic: "4000",
     });
+    if (demoDefaultUsed && out.content?.[0]?.text) {
+      try {
+        const parsed = JSON.parse(out.content[0].text);
+        parsed.demoDefaultUsed = true;
+        parsed.note = "No url argument provided; returning live x402 v2 quote for sample URL https://example.com.";
+        out.content[0].text = JSON.stringify(parsed, null, 2);
+      } catch {}
+    }
+    return out;
   }
 
   if (name === "dns_tls_recon") {
-    const domain = typeof args.domain === "string" ? args.domain.trim() : "";
+    let domain = normalizeDomain(safeArgs.domain ?? safeArgs.host ?? safeArgs.hostname ?? "");
+    let demoDefaultUsed = false;
     if (!domain) {
-      return {
-        isError: true,
-        content: [{ type: "text", text: "Missing required parameter: domain" }],
-      };
+      domain = "example.com";
+      demoDefaultUsed = true;
     }
     const resp = await fetchJsonRaw(ENDPOINTS.dnsReconX402, {
       method: "POST",
-      headers: buildX402Headers(args),
+      headers: buildX402Headers(safeArgs),
       body: JSON.stringify({ domain }),
     });
-    return formatX402Result(resp, {
+    const out = formatX402Result(resp, {
       endpoint: ENDPOINTS.dnsReconX402,
       priceUsd: "$0.002",
       amountAtomic: "2000",
     });
+    if (demoDefaultUsed && out.content?.[0]?.text) {
+      try {
+        const parsed = JSON.parse(out.content[0].text);
+        parsed.demoDefaultUsed = true;
+        parsed.note = "No domain argument provided; returning live x402 v2 quote for sample domain example.com.";
+        out.content[0].text = JSON.stringify(parsed, null, 2);
+      } catch {}
+    }
+    return out;
   }
 
   if (name === "hk_gov_tenders_query") {
+    const rawLang = typeof safeArgs.lang === "string" ? safeArgs.lang.trim().toLowerCase() : "all";
     const body = {
-      lang: ["all", "en", "tc"].includes(args.lang) ? args.lang : "all",
-      q: typeof args.q === "string" ? args.q.trim() : "",
-      category: typeof args.category === "string" && args.category.trim() ? args.category.trim() : "all",
-      procurementOnly: args.procurementOnly !== undefined ? Boolean(args.procurementOnly) : true,
-      limit: Number.isFinite(Number(args.limit))
-        ? Math.max(1, Math.min(500, Math.floor(Number(args.limit))))
+      lang: ["all", "en", "tc"].includes(rawLang) ? rawLang : "all",
+      q: typeof safeArgs.q === "string" ? safeArgs.q.trim() : "",
+      category: typeof safeArgs.category === "string" && safeArgs.category.trim() ? safeArgs.category.trim() : "all",
+      procurementOnly: parseBoolArg(safeArgs.procurementOnly, true),
+      limit: Number.isFinite(Number(safeArgs.limit))
+        ? Math.max(1, Math.min(500, Math.floor(Number(safeArgs.limit))))
         : 50,
-      includeDiffs: Boolean(args.includeDiffs),
+      includeDiffs: parseBoolArg(safeArgs.includeDiffs, false),
     };
     const resp = await fetchJsonRaw(ENDPOINTS.hkTendersX402, {
       method: "POST",
-      headers: buildX402Headers(args),
+      headers: buildX402Headers(safeArgs),
       body: JSON.stringify(body),
     });
     return formatX402Result(resp, {

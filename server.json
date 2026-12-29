@@ -3,7 +3,7 @@
   "name": "io.github.chuktaiwai/citecheck-poly-mcp",
   "title": "CiteCheck, HK Gov Tenders, Poly-Analytics & x402 Web Intel MCP",
   "description": "Remote & stdio MCP: DOI verification, HK Gov tenders, Polymarket spreads, x402 Web/DNS tools.",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "repository": {
     "url": "https://github.com/chuktaiwai/citecheck-poly-mcp",
     "source": "github"
